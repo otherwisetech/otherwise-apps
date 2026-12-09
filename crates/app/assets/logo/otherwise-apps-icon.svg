@@ -1,21 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2B7A82"/>
-      <stop offset="1" stop-color="#164A50"/>
-    </linearGradient>
-  </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
-  <!-- four app tiles; the first carries the Otherwise "o", the last is the one being installed -->
-  <g fill="#F6F3EC">
-    <rect x="300" y="300" width="190" height="190" rx="48"/>
-    <rect x="534" y="300" width="190" height="190" rx="48"/>
-    <rect x="300" y="534" width="190" height="190" rx="48"/>
-  </g>
-  <circle cx="395" cy="395" r="46" fill="none" stroke="#1E5F66" stroke-width="28"/>
-  <rect x="534" y="534" width="190" height="190" rx="48" fill="#F2A93B"/>
-  <g fill="none" stroke="#164A50" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M629 578 L629 676"/>
-    <path d="M587 636 L629 678 L671 636"/>
-  </g>
+  <!-- Otherwise Technologies app icon (brand kit iconos/app-icon.svg) on the 824 px macOS grid -->
+  <rect x="100" y="100" width="824" height="824" rx="184.32" fill="#0c0f16"/>
+  <g transform="translate(304.304 306.000) scale(7.53888)"><path fill="#ffffff" d="M27.55 54.65Q15.55 54.65 7.78 46.90Q0.00 39.15 0.00 27.30Q0.00 15.30 7.78 7.65Q15.55 0.00 27.55 0.00Q39.45 0.00 47.27 7.70Q55.10 15.40 55.10 27.30Q55.10 39.15 47.33 46.90Q39.55 54.65 27.55 54.65ZM27.55 43.35Q33.75 43.35 37.93 38.85Q42.10 34.35 42.10 27.30Q42.10 20.15 37.90 15.70Q33.70 11.25 27.55 11.25Q21.30 11.25 17.10 15.73Q12.90 20.20 12.90 27.30Q12.90 34.35 17.07 38.85Q21.25 43.35 27.55 43.35Z"/></g>
 </svg>

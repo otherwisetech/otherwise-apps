@@ -828,7 +828,7 @@ impl Launcher {
             pages = pages.child(ui::segment(t, id, p == page).child(label).on_click(cx.listener(move |this, _, _, cx| this.set_page(p, cx))));
         }
         let apps_page = page == Page::Apps;
-        let mut header = otherwise_ui::AppHeader::new(ui::logo_glyph(otherwise_ui::tokens::size::LOGO_MARK, gpui::white()), crate::APP_NAME).subtitle(summary).action(pages);
+        let mut header = otherwise_ui::AppHeader::new(ui::brand_symbol(t.dark, otherwise_ui::tokens::size::LOGO_BADGE), crate::APP_NAME).subtitle(summary).action(pages);
         if updates > 0 {
             header = header.subtitle_color(t.warn);
         }

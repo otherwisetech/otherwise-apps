@@ -10,6 +10,9 @@ use gpui_component::switch::Switch;
 use otherwise_core::layout::Layout;
 use otherwise_core::platform::Os;
 
+/// The brand lockup in About (the brand guide's screen minimum is 120 px).
+const ABOUT_LOCKUP_WIDTH: f32 = 160.;
+
 impl Launcher {
     fn backdrop(&self, t: &Tokens, card: impl IntoElement, cx: &mut Context<Self>) -> AnyElement {
         div()
@@ -170,6 +173,7 @@ impl Launcher {
             .website(i18n::t!("app.about.visit"), crate::COMPANY_URL)
             .vcity(i18n::t!("app.vcity.invite"), i18n::t!("app.vcity.menu"), crate::VCITY_URL)
             .source(i18n::t!("app.about.source"), crate::REPO_URL)
+            .extra(crate::ui::brand_lockup(t.dark, ABOUT_LOCKUP_WIDTH).my(px(4.)))
             .extra(crate::star::about_button(t, cx))
             .extra(crate::star::about_ask(t))
             .license(i18n::t!("app.about.license"))

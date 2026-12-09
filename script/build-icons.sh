@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Rebuilds every raster icon from the SVG masters in crates/app/assets/logo:
+# The masters are the brand kit's app icon (iconos/app-icon.svg) on the 824 px macOS grid.
 #   otherwise-apps-icon.svg        → PNG 1024/512/256 (README, Linux, About, website)
 #   otherwise-apps-icon-macos.svg  → AppIcon.icns (full bleed; macOS masks it)
 #   otherwise-apps-icon.svg        → AppIcon.ico (Windows .exe)

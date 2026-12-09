@@ -35,7 +35,8 @@ Windows and Linux. UI in Spanish, English, Portuguese and French.
   catalog*, with the errors in a tooltip) and, on the right, *Otherwise Hub 0.7.1 · Otherwise
   Technologies LLC*, which opens **About** (also in the app menu): logo, version, description,
   credit to Otherwise Technologies LLC, Wyoming, USA with a link to
-  [otherwisetech.com](https://otherwisetech.com), the source link and the license.
+  [otherwisetech.com](https://otherwisetech.com), the source link, the Otherwise Technologies
+  logo and the license.
 - **Settings**: language, appearance (system / light / dark), how often to check for updates
   (off, 1, 3, 6, 12 or 24 hours; it also checks at every start), notifications on/off, and the
   install location on Windows and Linux. The Dock icon shows the number of pending updates on
@@ -43,7 +44,9 @@ Windows and Linux. UI in Spanish, English, Portuguese and French.
 - **Looks like the rest of the family**: the tokens (Inter, type scale, neutrals, status colours)
   and the shared chrome (top bar, footer, About, toasts) come from
   [otherwise-ui](https://github.com/otherwisetech/otherwise-ui); the Hub only picks its petrol
-  accent.
+  accent. The app icon, the top-bar mark and About carry the Otherwise Technologies brand
+  (`crates/app/assets/brand/`, from the brand kit): the colour version on light, the white tile
+  on dark.
 
 ## Hub: Today, Calendar, Entities and MCP
 
