@@ -50,7 +50,6 @@ pub(crate) fn set_app_menus(cx: &mut App) {
     cx.set_menus(vec![Menu { name: APP_NAME.into(), items, disabled: false }, Menu { name: i18n::t!("app.menu.help").into(), items: help, disabled: false }]);
 }
 
-pub(crate) const LOGO_SVG: &str = "icons/otherwise-apps-logo.svg";
 pub(crate) static ICON_PNG: &[u8] = include_bytes!("../assets/logo/otherwise-apps-icon-512.png");
 
 /// gpui-component's icon set plus our own `icons/*.svg`.
@@ -59,7 +58,6 @@ struct AppAssets;
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         let ours: Option<&'static [u8]> = match path {
-            LOGO_SVG => Some(include_bytes!("../assets/icons/otherwise-apps-logo.svg")),
             ui::GRID => Some(include_bytes!("../assets/icons/layout-grid.svg")),
             ui::LIST => Some(include_bytes!("../assets/icons/list.svg")),
             ui::DOWNLOAD => Some(include_bytes!("../assets/icons/download.svg")),
