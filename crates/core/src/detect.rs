@@ -69,9 +69,16 @@ pub fn locations(layout: &Layout) -> Locations {
     Locations { os, mac_dirs: layout.mac_dirs.clone(), roots: vec![layout.root.clone()], path: vec![] }
 }
 
-/// The first install of `e` found in `layout`'s locations.
+/// The first install of `e` found in `layout`'s locations: under its current bundle name, else
+/// under a former one (macOS).
 pub fn detect(e: &AppEntry, layout: &Layout) -> Option<Installed> {
-    let found = otherwise_link::apps::detect_install(&spec(e), &locations(layout))?;
+    let loc = locations(layout);
+    let mut s = spec(e);
+    let names: Vec<&str> = if layout.os == Os::Macos { e.bundle_names() } else { vec![e.app_name()] };
+    let found = names.into_iter().find_map(|n| {
+        s.app_name = n.to_string();
+        otherwise_link::apps::detect_install(&s, &loc)
+    })?;
     let path = found.path?;
     let version = match layout.os {
         Os::Macos => found.version,

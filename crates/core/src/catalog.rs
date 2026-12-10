@@ -72,6 +72,10 @@ pub struct AppEntry {
     /// macOS bundle name without `.app`; `installName` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_name: Option<String>,
+    /// Earlier macOS bundle names (without `.app`) of a renamed app: an install under one of them
+    /// is still found, opened and uninstalled, and an update moves it to the current name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub former_app_names: Vec<String>,
     /// OS key (`macos`, `windows`, `linux`) → the files that can be installed there.
     #[serde(default)]
     pub platforms: BTreeMap<String, Vec<AssetPattern>>,
@@ -146,6 +150,19 @@ impl AppEntry {
         self.app_name.as_deref().unwrap_or(&self.install_name)
     }
 
+    /// Every macOS bundle name the app may be installed under: the current one first, then the
+    /// former ones (duplicates of the current name skipped).
+    pub fn bundle_names(&self) -> Vec<&str> {
+        let current = self.app_name();
+        let mut v = vec![current];
+        for n in &self.former_app_names {
+            if !v.contains(&n.as_str()) {
+                v.push(n);
+            }
+        }
+        v
+    }
+
     pub fn repo_url(&self) -> String {
         format!("https://github.com/{}", self.repo)
     }
@@ -167,8 +184,12 @@ impl AppEntry {
         if !safe(&self.id) {
             return Err("id"); // i18n-ok: field name
         }
-        if !safe(&self.install_name) || self.app_name.as_deref().is_some_and(|n| n.is_empty() || n.contains(['/', '\\', ':']) || n.starts_with('.')) {
+        let bad_name = |n: &str| n.is_empty() || n.contains(['/', '\\', ':']) || n.starts_with('.');
+        if !safe(&self.install_name) || self.app_name.as_deref().is_some_and(bad_name) {
             return Err("installName"); // i18n-ok: field name
+        }
+        if self.former_app_names.iter().any(|n| bad_name(n)) {
+            return Err("formerAppNames"); // i18n-ok: field name
         }
         if !EXTRA_REPOS.contains(&self.repo.as_str()) {
             let Some(repo) = self.repo.strip_prefix(ORG).and_then(|r| r.strip_prefix('/')) else { return Err("repo") }; // i18n-ok: field name
