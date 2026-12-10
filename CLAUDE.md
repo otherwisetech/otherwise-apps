@@ -61,6 +61,11 @@ tools/icon   resvg rasteriser used by script/build-icons.sh (own workspace)
   (`install::system_trash`); the only folders removed outright are our own temp unpack and
   download folders. App settings/data dirs are never touched. Uninstall only accepts paths from
   `Layout::candidates`.
+  **A bundle is an app's only if its `CFBundleIdentifier` is the entry's `bundleId`**
+  (`core::bundle`): `/Applications` is case-insensitive, so `Expense.app` (personal) is the same
+  folder as `expense.app` (the business app's former name). Detection, launch, "is running",
+  uninstall and install check it; an install whose target holds another app stops
+  (`InstallError::Occupied`) or, when that app's pending update renames it away, runs after it.
 - Running apps are asked to quit only after the user agrees.
 - **i18n is mandatory.** No user-facing string literal in `app/src` or `core/src`; use
   `i18n::t!` / `tn!` and add the key to **every** `crates/i18n/locales/<lang>/` catalog in the same
