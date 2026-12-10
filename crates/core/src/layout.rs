@@ -65,19 +65,24 @@ impl Layout {
         Layout::for_os(os, home(), None).root
     }
 
-    /// Every place the app could already be installed, in lookup order.
+    /// Every place the app could already be installed, in lookup order: the current bundle name
+    /// in every folder, then each former name (`formerAppNames`).
     pub fn candidates(&self, e: &AppEntry) -> Vec<PathBuf> {
         match self.os {
-            Os::Macos => self.mac_dirs.iter().map(|d| d.join(format!("{}.app", e.app_name()))).collect(),
+            Os::Macos => e.bundle_names().into_iter().flat_map(|n| self.mac_dirs.iter().map(move |d| d.join(format!("{n}.app")))).collect(),
             Os::Windows | Os::Linux => vec![self.root.join(&e.install_name)],
         }
     }
 
-    /// Where a fresh install goes: the existing copy if there is one, else the first writable
-    /// location.
+    /// Where a fresh install goes: the existing copy if there is one (under the current bundle
+    /// name, in the same folder, when it was installed under a former name), else the first
+    /// writable location.
     pub fn install_target(&self, e: &AppEntry, existing: Option<&Path>) -> PathBuf {
         if let Some(p) = existing {
-            return p.to_path_buf();
+            return match (self.os, p.parent()) {
+                (Os::Macos, Some(dir)) => dir.join(format!("{}.app", e.app_name())),
+                _ => p.to_path_buf(),
+            };
         }
         match self.os {
             Os::Macos => {

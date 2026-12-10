@@ -43,7 +43,7 @@ The full policy, with the list of apps, lives in otherwisetech/suite `docs/polit
 4. **Asset choice** (`platform::select_asset`): the entry's `platforms.<os>[].pattern` (glob, `*`
    matches any run, e.g. `app-*-macos-arm64.zip`) with its `arch`: native first (`arm64` on Apple
    silicon), then `universal` on macOS, then `x86_64` under emulation (not on Linux). `.zip` and
-   `.tar.gz` are unpacked. An app with no file for this OS / CPU (Vcity Desk and expense me ship
+   `.tar.gz` are unpacked. An app with no file for this OS / CPU (Vcity Desk and Expense ship
    only `macos` `arm64`) is listed with "not available on <OS>" and no install button
    (`Status::Unsupported`; test `mac_arm64_only_app_elsewhere_is_unsupported`).
 5. **Verification** (`pipeline::fresh_digest`, `verify_file`): right before downloading, the Hub asks

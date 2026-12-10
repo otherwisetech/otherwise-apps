@@ -412,7 +412,7 @@
     },
     {
       "id": "expense-me",
-      "name": "expense me",
+      "name": "Expense",
       "repo": "otherwisetech/expense-me-releases",
       "tagline": {
         "en": "Free, private personal finance on your Mac.",
@@ -421,16 +421,19 @@
         "pt": "Suas finanças pessoais, grátis e privadas, no seu Mac."
       },
       "description": {
-        "en": "expense me is a free personal-finance app for one person or a household. Drop in receipts and bank statements and it reads them on your computer; see how much you can safely spend today, what's due soon, every card and loan with its rate and payoff date, your budget, subscriptions and income, and how your money moved day by day. No account and no subscription: your books stay in a folder you choose.",
-        "es": "expense me es una app gratuita de finanzas personales para una persona o un hogar. Suelta recibos y extractos y los lee en tu computador; mira cuánto puedes gastar hoy sin pasarte, lo que vence pronto, cada tarjeta y crédito con su tasa y fecha de pago final, tu presupuesto, tus suscripciones e ingresos, y cómo se movió tu plata día a día. Sin cuenta y sin suscripción: tus libros se quedan en una carpeta que tú eliges.",
-        "fr": "expense me est une app gratuite de finances personnelles pour une personne ou un foyer. Déposez vos reçus et relevés bancaires : ils sont lus sur votre ordinateur. Voyez combien vous pouvez dépenser aujourd'hui, ce qui arrive à échéance, chaque carte et crédit avec son taux et sa date de fin, votre budget, vos abonnements et revenus, et l'évolution de votre argent jour après jour. Sans compte ni abonnement : vos livres restent dans un dossier que vous choisissez.",
-        "pt": "expense me é um app gratuito de finanças pessoais para uma pessoa ou uma casa. Solte recibos e extratos e ele os lê no seu computador; veja quanto pode gastar hoje, o que vence em breve, cada cartão e empréstimo com sua taxa e data de quitação, seu orçamento, suas assinaturas e rendas, e como seu dinheiro se moveu dia a dia. Sem conta e sem assinatura: seus livros ficam numa pasta que você escolhe."
+        "en": "Expense is a free personal-finance app for one person or a household. Drop in receipts and bank statements and it reads them on your computer; see how much you can safely spend today, what's due soon, every card and loan with its rate and payoff date, your budget, subscriptions and income, and how your money moved day by day. No account and no subscription: your books stay in a folder you choose.",
+        "es": "Expense es una app gratuita de finanzas personales para una persona o un hogar. Suelta recibos y extractos y los lee en tu computador; mira cuánto puedes gastar hoy sin pasarte, lo que vence pronto, cada tarjeta y crédito con su tasa y fecha de pago final, tu presupuesto, tus suscripciones e ingresos, y cómo se movió tu plata día a día. Sin cuenta y sin suscripción: tus libros se quedan en una carpeta que tú eliges.",
+        "fr": "Expense est une app gratuite de finances personnelles pour une personne ou un foyer. Déposez vos reçus et relevés bancaires : ils sont lus sur votre ordinateur. Voyez combien vous pouvez dépenser aujourd'hui, ce qui arrive à échéance, chaque carte et crédit avec son taux et sa date de fin, votre budget, vos abonnements et revenus, et l'évolution de votre argent jour après jour. Sans compte ni abonnement : vos livres restent dans un dossier que vous choisissez.",
+        "pt": "Expense é um app gratuito de finanças pessoais para uma pessoa ou uma casa. Solte recibos e extratos e ele os lê no seu computador; veja quanto pode gastar hoje, o que vence em breve, cada cartão e empréstimo com sua taxa e data de quitação, seu orçamento, suas assinaturas e rendas, e como seu dinheiro se moveu dia a dia. Sem conta e sem assinatura: seus livros ficam numa pasta que você escolhe."
       },
       "icon": "https://otherwisetech.com/apps/expense-me.png",
       "homepage": "https://otherwisetech.com/products/expense-me",
       "bundleId": "com.otherwisetech.expense-me",
       "installName": "expense-me",
-      "appName": "expense me",
+      "appName": "Expense",
+      "formerAppNames": [
+        "expense me"
+      ],
       "platforms": {
         "macos": [
           {

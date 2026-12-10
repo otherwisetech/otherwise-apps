@@ -54,19 +54,19 @@ Otherwise Hub is also where the apps meet, through
 [otherwise-link](https://github.com/otherwisetech/otherwise-link):
 
 - **Today** (⌘2): deadlines, alerts and things to review published by every installed app
-  (Vigía, Nodo, expense…), merged and grouped by day (overdue, today, tomorrow, later, anytime)
+  (Vigía, Nodo, Expense…), merged and grouped by day (overdue, today, tomorrow, later, anytime)
   or by app. Click an item to open it in its app; dismiss it with ×.
 - **Entities** (⌘3): the shared registry of people, companies (with tax ids), vehicles,
   properties, devices, sites and domains the apps know. **Off until you turn it on.** Search by
   name, alias, tax id, plate, MAC or host name; see which apps use each entity and open it in
   them; edit name, aliases, tags and notes; merge duplicates (always after a confirmation).
 - **Calendar** (⌘5): every app's dates in one month / week / agenda view — Vigía's due dates
-  and renewals, expense's planned payments, payroll, subscriptions, tax deadlines and month
+  and renewals, Expense's planned payments, payroll, subscriptions, tax deadlines and month
   closes (private by default: shown here, "Busy" everywhere else), genealogy-rs birthdays and
   anniversaries (opt-in), Brújula's audits and action-plan due dates, Helio's maintenance — each
   app in its own color, with filters by app and by shared entity. Click an event to open it in
   its app. Public holidays (Colombia, US, Wyoming, Spain, Mexico, Brazil, Canada; computed, the
-  same as Vigía and expense) and read-only `.ics` calendars (a file or a URL, kept as a copy so
+  same as Vigía and Expense) and read-only `.ics` calendars (a file or a URL, kept as a copy so
   they work offline, refreshed only when you ask) overlay it. **Copy ICS link** keeps one
   combined `<Otherwise data folder>/otherwise-apps/calendar/otherwise.ics` up to date (while the
   app runs) for Apple Calendar's *New Calendar Subscription*; Google Calendar needs an http
@@ -93,7 +93,7 @@ Otherwise Hub is also where the apps meet, through
 - **Settings → Hub**: shared entities on/off, the command that adds the MCP server to Claude
   Code (`claude mcp add otherwise-hub -- "…/otherwise-apps" mcp`, to copy and run yourself),
   "Allow assistants to make changes" (off by default) and which apps' tools are offered. An app
-  whose own settings don't allow agent changes (expense's Settings → Assistant) is offered
+  whose own settings don't allow agent changes (Expense Business's Settings → Assistant) is offered
   **read-only** instead of being dropped, and marked "Read-only" there with how to allow it.
 - **Links**: Otherwise Hub handles `otherwise://` links. `otherwise://otherwise-apps/today`,
   `…/calendar?date=YYYY-MM-DD`,
@@ -107,7 +107,7 @@ Helper.app`, no GPUI, no window) that keeps working while your apps are closed �
 the menu bar:
 
 - runs the **background jobs installed apps declare** inside their own bundles
-  (`otherwise-background.json`, see otherwise-link SPEC §11): expense checks mail, Vigía checks
+  (`otherwise-background.json`, see otherwise-link SPEC §11): Expense Business checks mail, Vigía checks
   devices, Otherwise Hub refreshes calendar subscriptions and announces upcoming events. Only
   installed apps, only their own binaries, re-verified before every run; one job at a time,
   with timeouts and memory ceilings; waits in Low Power Mode, under memory pressure and offline;

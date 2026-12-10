@@ -102,6 +102,13 @@ pub fn install(req: &Request, trash: Trash) -> Result<Outcome, InstallError> {
             }
         }
         let leftover = if req.overlay && dest.exists() { overlay(&payload, &dest, &e.install_name)? } else { swap(&payload, &dest, &staging, trash)? };
+        // installed under a former name: the new copy now has the current name, the old one goes
+        // to the Trash (kept in place if the Trash refuses it)
+        let renamed = req.existing.filter(|old| *old != dest && old.exists());
+        let leftover = match renamed {
+            Some(old) if leftover.is_none() => trash(old).err().map(|_| old.to_path_buf()),
+            _ => leftover,
+        };
         Ok(leftover)
     })();
     // our own temporary unpack folder; the previous install is never inside it unless the Trash
@@ -113,7 +120,7 @@ pub fn install(req: &Request, trash: Trash) -> Result<Outcome, InstallError> {
         let _ = fs::remove_dir(&staging);
     };
     let leftover = result.inspect_err(|_| tidy())?;
-    if leftover.is_none() {
+    if leftover.as_ref().is_none_or(|l| !l.starts_with(&staging)) {
         tidy();
     }
     let executable = req.layout.executable(e, &dest);
@@ -141,8 +148,12 @@ pub fn find_payload(root: &Path, e: &AppEntry, os: Os) -> Result<PathBuf, Instal
     }
     match os {
         Os::Macos => {
-            let name = format!("{}.app", e.app_name());
-            let app = dirs.iter().map(|d| d.join(&name)).find(|p| p.join("Contents").is_dir()).ok_or(InstallError::NoPayload)?;
+            // a release built before a rename still ships the bundle under a former name
+            let app = e
+                .bundle_names()
+                .into_iter()
+                .find_map(|n| dirs.iter().map(|d| d.join(format!("{n}.app"))).find(|p| p.join("Contents").is_dir()))
+                .ok_or(InstallError::NoPayload)?;
             let found = detect::read_info_plist(&app).and_then(|p| detect::plist_string(&p, "CFBundleIdentifier")).unwrap_or_default();
             if found != e.bundle_id {
                 return Err(InstallError::WrongBundle { expected: e.bundle_id.clone(), found });

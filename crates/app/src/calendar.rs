@@ -214,7 +214,7 @@ pub fn color(t: &Tokens, key: &str, hint: Option<&str>) -> Hsla {
     }
     match key {
         "vigia" => hex(0x1F8A8A),
-        // expense Business navy, expense me green (their accents, suite docs §4)
+        // Expense Business navy, Expense green (their accents, suite docs §4)
         "expense" => hex(0x1F3F6E),
         "expense-me" => hex(0x1F7A52),
         "genealogy" => hex(0x7A9A3A),

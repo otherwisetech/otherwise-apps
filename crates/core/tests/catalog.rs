@@ -324,3 +324,21 @@ fn mac_arm64_only_app_elsewhere_is_unsupported() {
         assert!(!otherwise_core::platform::supports(desk, target));
     }
 }
+
+#[test]
+fn former_app_names() {
+    assert!(rama().former_app_names.is_empty(), "optional");
+    let renamed = MANIFEST.replace(r#""installName": "rama","#, r#""installName": "rama", "appName": "Rama Studio", "formerAppNames": ["rama", "Rama Studio", "rama old"],"#);
+    let m = catalog::parse_manifest(&renamed).unwrap();
+    let a = &m.apps[0];
+    assert_eq!(a.former_app_names, ["rama", "Rama Studio", "rama old"]);
+    assert_eq!(a.bundle_names(), ["Rama Studio", "rama", "rama old"], "current first, no repeats");
+    assert_eq!(catalog::parse_manifest(&catalog::to_json(&m)).unwrap(), m, "kept in the saved catalog");
+    assert!(!catalog::to_json(&catalog::parse_manifest(MANIFEST).unwrap()).contains("formerAppNames"), "absent when empty");
+    for bad in [r#""""#, r#""../evil""#, r#""a/b""#, r#""a:b""#, r#"".hidden""#] {
+        let json = MANIFEST.replace(r#""installName": "rama","#, &format!(r#""installName": "rama", "formerAppNames": [{bad}],"#));
+        assert!(catalog::parse_manifest(&json).is_err(), "{bad}");
+        let lenient = catalog::parse_manifest_lenient(&json).unwrap();
+        assert!(lenient.manifest.apps.is_empty(), "{bad}: the entry is dropped on its own");
+    }
+}

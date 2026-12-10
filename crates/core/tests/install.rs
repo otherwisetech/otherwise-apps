@@ -33,18 +33,23 @@ fn plist(id: &str, version: &str) -> String {
 
 /// A zip laid out like `ditto -c -k --keepParent rama.app`.
 fn fake_app_zip(dir: &Path, bundle_id: &str, version: &str, extra: &[(&str, &str)]) -> PathBuf {
-    let path = dir.join(format!("rama-{version}-macos-universal.zip"));
+    fake_bundle_zip(dir, "rama", bundle_id, version, extra)
+}
+
+/// The same, with the bundle named `<bundle>.app`.
+fn fake_bundle_zip(dir: &Path, bundle: &str, bundle_id: &str, version: &str, extra: &[(&str, &str)]) -> PathBuf {
+    let path = dir.join(format!("rama-{version}-{bundle}-macos-universal.zip"));
     let mut z = zip::ZipWriter::new(fs::File::create(&path).unwrap());
     let opts = SimpleFileOptions::default();
-    z.add_directory("rama.app/", opts).unwrap();
-    z.add_directory("rama.app/Contents/", opts).unwrap();
-    z.add_directory("rama.app/Contents/MacOS/", opts).unwrap();
-    z.start_file("rama.app/Contents/Info.plist", opts).unwrap();
+    z.add_directory(format!("{bundle}.app/"), opts).unwrap();
+    z.add_directory(format!("{bundle}.app/Contents/"), opts).unwrap();
+    z.add_directory(format!("{bundle}.app/Contents/MacOS/"), opts).unwrap();
+    z.start_file(format!("{bundle}.app/Contents/Info.plist"), opts).unwrap();
     z.write_all(plist(bundle_id, version).as_bytes()).unwrap();
-    z.start_file("rama.app/Contents/MacOS/rama", opts.unix_permissions(0o755)).unwrap();
+    z.start_file(format!("{bundle}.app/Contents/MacOS/rama"), opts.unix_permissions(0o755)).unwrap();
     z.write_all(format!("#!/bin/sh\necho rama {version}\n").as_bytes()).unwrap();
-    z.add_symlink("rama.app/Contents/Current", "MacOS", opts).unwrap();
-    z.start_file("__MACOSX/rama.app/._Info.plist", opts).unwrap();
+    z.add_symlink(format!("{bundle}.app/Contents/Current"), "MacOS", opts).unwrap();
+    z.start_file(format!("__MACOSX/{bundle}.app/._Info.plist"), opts).unwrap();
     z.write_all(b"junk").unwrap();
     for (name, body) in extra {
         z.start_file(*name, opts).unwrap();
@@ -342,6 +347,100 @@ fn desktop_entry_generation() {
     assert!(minimal.starts_with("[Desktop Entry]\nType=Application\nName=rama\nComment="));
     assert!(minimal.contains("Exec=/opt/rama/rama\n"));
     assert!(minimal.ends_with("TryExec=/opt/rama/rama\nX-Otherwise-App=rama\n"));
+}
+
+/// rama renamed to "Rama Studio" (not just a case change: APFS is case-insensitive).
+fn renamed_rama() -> AppEntry {
+    let mut e = rama();
+    e.app_name = Some("Rama Studio".into());
+    e.former_app_names = vec!["rama".into()];
+    e
+}
+
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut v: Vec<String> = fs::read_dir(dir).unwrap().flatten().map(|d| d.file_name().to_string_lossy().into_owned()).collect();
+    v.sort();
+    v
+}
+
+#[test]
+#[cfg_attr(windows, ignore = "the fake bundle has a symlink; creating one needs privileges on Windows")]
+fn macos_renamed_app_found_updated_and_uninstalled() {
+    let env = Env::new();
+    let l = env.mac();
+    let trash = |p: &Path| env.trash(p);
+    let apps = env.root.join("Applications");
+    // installed before the rename, as rama.app
+    let v1 = fake_app_zip(&env.downloads(), "io.github.otherwisetech.rama", "0.1.0", &[]);
+    let old = install::install(&req(&rama(), &l, &v1, "v0.1.0", None), &trash).unwrap().path;
+    assert_eq!(old, apps.join("rama.app"));
+
+    let e = renamed_rama();
+    assert_eq!(e.bundle_names(), ["Rama Studio", "rama"]);
+    assert_eq!(l.candidates(&e), vec![apps.join("Rama Studio.app"), l.mac_dirs[1].join("Rama Studio.app"), apps.join("rama.app"), l.mac_dirs[1].join("rama.app")]);
+    // detection (and so open / "is running" / quit, which work on the detected path) finds the old name
+    let found = detect::detect(&e, &l).unwrap();
+    assert_eq!((found.path.as_path(), found.version.as_deref()), (old.as_path(), Some("0.1.0")));
+    let ps = format!("  41 {}/Contents/MacOS/rama\n", old.display());
+    assert_eq!(otherwise_core::process::parse_ps(&ps, &found.path), vec![41]);
+
+    // the update installs under the new name, in the same folder, and trashes the old bundle
+    let v2 = fake_bundle_zip(&env.downloads(), "Rama Studio", "io.github.otherwisetech.rama", "0.2.0", &[]);
+    let out = install::install(&req(&e, &l, &v2, "v0.2.0", Some(&found.path)), &trash).unwrap();
+    assert_eq!(out.path, apps.join("Rama Studio.app"));
+    assert_eq!(out.executable, apps.join("Rama Studio.app/Contents/MacOS/rama"));
+    assert!(out.leftover.is_none());
+    assert_eq!(names_in(&apps), ["Rama Studio.app"], "old bundle gone, no staging left");
+    let trashed = env.trashed.borrow().clone();
+    assert_eq!(trashed.len(), 1);
+    assert!(trashed[0].to_string_lossy().ends_with("rama.app"));
+    assert_eq!(detect::plist_string(&detect::read_info_plist(&trashed[0]).unwrap(), "CFBundleShortVersionString").as_deref(), Some("0.1.0"));
+    let now = detect::detect(&e, &l).unwrap();
+    assert_eq!((now.path.as_path(), now.version.as_deref()), (out.path.as_path(), Some("0.2.0")));
+
+    // uninstall takes the new-named copy
+    let removed = install::uninstall(&e, &l, &now.path, &trash).unwrap();
+    assert_eq!(removed.trashed, vec![out.path.clone()]);
+    assert!(detect::detect(&e, &l).is_none());
+}
+
+#[test]
+#[cfg_attr(windows, ignore = "the fake bundle has a symlink; creating one needs privileges on Windows")]
+fn macos_rename_edge_cases() {
+    let env = Env::new();
+    let l = env.mac();
+    let ok = |p: &Path| env.trash(p);
+    let apps = env.root.join("Applications");
+    let e = renamed_rama();
+    let v1 = fake_app_zip(&env.downloads(), "io.github.otherwisetech.rama", "0.1.0", &[]);
+    let old = install::install(&req(&rama(), &l, &v1, "v0.1.0", None), &ok).unwrap().path;
+
+    // uninstall accepts the old-named copy
+    assert_eq!(install::uninstall(&e, &l, &old, &ok).unwrap().trashed, vec![old.clone()]);
+
+    // a release built before the rename (bundle still rama.app) installs under the new name
+    let pre = fake_app_zip(&env.downloads(), "io.github.otherwisetech.rama", "0.1.1", &[]);
+    let out = install::install(&req(&e, &l, &pre, "v0.1.1", None), &ok).unwrap();
+    assert_eq!(out.path, apps.join("Rama Studio.app"));
+    assert_eq!(detect::detect(&e, &l).unwrap().version.as_deref(), Some("0.1.1"));
+    install::uninstall(&e, &l, &out.path, &ok).unwrap();
+
+    // the Trash refuses the old copy: it stays where it was, reported, nothing deleted
+    let old = install::install(&req(&rama(), &l, &v1, "v0.1.0", None), &ok).unwrap().path;
+    let v2 = fake_bundle_zip(&env.downloads(), "Rama Studio", "io.github.otherwisetech.rama", "0.2.0", &[]);
+    let refuse = |_: &Path| Err(std::io::Error::other("no Trash here"));
+    let out = install::install(&req(&e, &l, &v2, "v0.2.0", Some(&old)), &refuse).unwrap();
+    assert_eq!(out.leftover.as_deref(), Some(old.as_path()));
+    assert_eq!(names_in(&apps), ["Rama Studio.app", "rama.app"], "no staging left");
+    assert_eq!(detect::detect(&e, &l).unwrap().version.as_deref(), Some("0.2.0"), "the current name wins");
+
+    // a former name is still only our app: a foreign bundle under it is ignored
+    let env = Env::new();
+    let l = env.mac();
+    let foreign = env.root.join("Applications/rama.app/Contents");
+    fs::create_dir_all(&foreign).unwrap();
+    fs::write(foreign.join("Info.plist"), plist("com.someone.rama", "5.0.0")).unwrap();
+    assert!(detect::detect(&e, &l).is_none());
 }
 
 #[test]
