@@ -12,6 +12,7 @@ use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_component::{IconName, Sizable as _};
+use otherwise_core::bundle::{self, Blocker};
 use otherwise_core::catalog::{self, AppEntry, Manifest};
 use otherwise_core::detect::{self, Installed};
 use otherwise_core::layout::{self, Layout};
@@ -118,6 +119,9 @@ pub struct Launcher {
     pub root_input: Entity<InputState>,
     pub modal: Option<Modal>,
     pub queue: VecDeque<String>,
+    /// Installs / updates waiting for another app's update that frees their bundle name
+    /// (blocker id, waiting id, kind): on macOS `Expense.app` is the old `expense.app`.
+    waiting: Vec<(String, String, Kind)>,
     toast: Option<(String, Instant)>,
     pub logo: Arc<Image>,
     pub icons: HashMap<String, Arc<Image>>,
@@ -231,6 +235,7 @@ impl Launcher {
             root_input,
             modal: None,
             queue: VecDeque::new(),
+            waiting: Vec::new(),
             toast: None,
             logo: Arc::new(Image::from_bytes(ImageFormat::Png, crate::ICON_PNG.to_vec())),
             icons,
@@ -440,6 +445,10 @@ impl Launcher {
         if c.job.is_some() {
             return;
         }
+        if !self.clear_to_install(id, kind, cx) {
+            return;
+        }
+        let Some(c) = self.card(id) else { return };
         let running = match (&c.installed, c.entry.is_self()) {
             (Some(i), false) => !process::running(self.target.os, &c.entry, &i.path).is_empty(),
             _ => false,
@@ -457,6 +466,42 @@ impl Launcher {
             return;
         }
         self.start(id, kind, false, cx);
+    }
+
+    /// Whether `id`'s bundle name is free. If another app's old-named bundle holds it and that
+    /// app's pending update renames it away, that update starts first and `id` follows; anything
+    /// else in the way is reported on the card and left alone.
+    fn clear_to_install(&mut self, id: &str, kind: Kind, cx: &mut Context<Self>) -> bool {
+        let layout = self.layout();
+        let Some(c) = self.card(id) else { return false };
+        let others: Vec<bundle::Other> =
+            self.cards.iter().map(|o| bundle::Other { entry: &o.entry, installed: o.installed.as_ref().map(|i| i.path.as_path()), has_update: matches!(o.status, Status::Update { .. }) }).collect();
+        let blocker = bundle::blocker(&c.entry, &layout, c.installed.as_ref().map(|i| i.path.as_path()), &others);
+        let name = c.entry.name.clone();
+        match blocker {
+            Blocker::Clear => true,
+            Blocker::UpdateFirst(other) => {
+                if !self.waiting.iter().any(|w| w.1 == id) {
+                    self.waiting.push((other.clone(), id.to_string(), kind));
+                }
+                // already updating: it starts `id` when it is done
+                self.begin(&other, Kind::Update, cx);
+                cx.notify();
+                false
+            }
+            Blocker::Conflict { occupied, other } => {
+                let msg = match other {
+                    Some(o) => i18n::t!("app.error.occupied_app", path = occupied.path.display(), other = o, app = name),
+                    None => otherwise_core::install::InstallError::Occupied { path: occupied.path, bundle_id: occupied.bundle_id }.to_string(),
+                };
+                if let Some(c) = self.card_mut(id) {
+                    c.error = Some(msg);
+                }
+                cx.notify();
+                self.start_next(cx);
+                false
+            }
+        }
     }
 
     fn start(&mut self, id: &str, kind: Kind, quit_first: bool, cx: &mut Context<Self>) {
@@ -484,6 +529,7 @@ impl Launcher {
         let target = self.target;
         let Some(c) = self.card_mut(id) else { return };
         c.job = None;
+        let ok = res.is_ok();
         match res {
             Ok((out, spec)) => {
                 c.installed = detect::detect(&c.entry, &layout);
@@ -505,7 +551,21 @@ impl Launcher {
             Err(JobError::Failed(msg)) => c.error = Some(msg),
         }
         crate::notify::badge(self.update_count());
-        self.start_next(cx);
+        let name = self.card(id).map(|c| c.entry.name.clone()).unwrap_or_default();
+        let (ready, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.waiting).into_iter().partition(|w| w.0 == id);
+        self.waiting = rest;
+        let mut started = false;
+        for (_, wid, wkind) in ready {
+            if ok && self.modal.is_none() {
+                self.begin(&wid, wkind, cx);
+                started = true;
+            } else if let Some(w) = self.card_mut(&wid) {
+                w.error = Some(i18n::t!("app.error.blocked", app = w.entry.name, other = name));
+            }
+        }
+        if !started {
+            self.start_next(cx);
+        }
         cx.notify();
     }
 
@@ -514,12 +574,21 @@ impl Launcher {
             j.cancel.store(true, Ordering::Relaxed);
         }
         self.queue.retain(|q| q != id);
+        self.waiting.retain(|w| w.1 != id);
     }
 
-    /// Queues every app with an update; Otherwise Hub itself goes last (it may restart).
+    /// Queues every app with an update: updates that move an app to a new bundle name first (they
+    /// may free the name another app's update needs), Otherwise Hub itself last (it may restart).
     pub fn update_all(&mut self, cx: &mut Context<Self>) {
-        let mut ids: Vec<String> = self.cards.iter().filter(|c| matches!(c.status, Status::Update { .. }) && c.job.is_none()).map(|c| c.entry.id.clone()).collect();
-        ids.sort_by_key(|id| id == catalog::SELF_ID);
+        let layout = self.layout();
+        let mut ups: Vec<(String, bool)> = self
+            .cards
+            .iter()
+            .filter(|c| matches!(c.status, Status::Update { .. }) && c.job.is_none())
+            .map(|c| (c.entry.id.clone(), c.installed.as_ref().is_some_and(|i| bundle::renames_away(&c.entry, &layout, &i.path))))
+            .collect();
+        ups.sort_by_key(|(id, renames)| (id == catalog::SELF_ID, !renames));
+        let ids: Vec<String> = ups.into_iter().map(|(id, _)| id).collect();
         for id in ids {
             if !self.queue.contains(&id) {
                 self.queue.push_back(id);
@@ -664,6 +733,16 @@ impl Launcher {
         let layout = self.layout();
         let Some(c) = self.card(id) else { return };
         let Some(i) = &c.installed else { return };
+        // the bundle may have changed hands since the last check (same name on macOS)
+        if !bundle::owns(self.target.os, &c.entry, &i.path) {
+            let target = self.target;
+            if let Some(c) = self.card_mut(id) {
+                c.installed = detect::detect(&c.entry, &layout);
+                c.status = pipeline::status(&c.entry, c.installed.as_ref(), target);
+            }
+            cx.notify();
+            return;
+        }
         let exe = layout.executable(&c.entry, &i.path);
         if let Err(e) = process::open_app(self.target.os, &i.path, &exe) {
             let msg = i18n::t!("app.error.open", app = c.entry.name, detail = e);

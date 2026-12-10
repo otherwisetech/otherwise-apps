@@ -74,6 +74,15 @@ impl Layout {
         }
     }
 
+    /// Whether `path` is one of [`Layout::candidates`] (macOS: in any letter case, as the volume
+    /// is case-insensitive and detection reports the name as spelled on disk).
+    pub fn is_candidate(&self, e: &AppEntry, path: &Path) -> bool {
+        self.candidates(e).iter().any(|c| match self.os {
+            Os::Macos => crate::bundle::same_name(c, path),
+            Os::Windows | Os::Linux => c == path,
+        })
+    }
+
     /// Where a fresh install goes: the existing copy if there is one (under the current bundle
     /// name, in the same folder, when it was installed under a former name), else the first
     /// writable location.
