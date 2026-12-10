@@ -70,20 +70,31 @@ pub fn locations(layout: &Layout) -> Locations {
 }
 
 /// The first install of `e` found in `layout`'s locations: under its current bundle name, else
-/// under a former one (macOS).
+/// under a former one (macOS). A bundle counts only when its `CFBundleIdentifier` is the entry's
+/// (`bundle::owns`): on a case-insensitive volume a name can resolve to another app's bundle (the
+/// personal `Expense.app` is the business app's former `expense.app`). The path is spelled as on
+/// disk, so "is running" and the Trash see the real bundle.
 pub fn detect(e: &AppEntry, layout: &Layout) -> Option<Installed> {
-    let loc = locations(layout);
     let mut s = spec(e);
-    let names: Vec<&str> = if layout.os == Os::Macos { e.bundle_names() } else { vec![e.app_name()] };
-    let found = names.into_iter().find_map(|n| {
-        s.app_name = n.to_string();
-        otherwise_link::apps::detect_install(&s, &loc)
-    })?;
+    if layout.os == Os::Macos {
+        for n in e.bundle_names() {
+            for dir in &layout.mac_dirs {
+                let path = dir.join(format!("{n}.app"));
+                if !crate::bundle::owns(Os::Macos, e, &path) {
+                    continue;
+                }
+                s.app_name = n.to_string();
+                let one = Locations { mac_dirs: vec![dir.clone()], ..locations(layout) };
+                if let Some(found) = otherwise_link::apps::detect_install(&s, &one) {
+                    return Some(Installed { path: crate::bundle::on_disk(&path), version: found.version, bundle_id: found.bundle_id });
+                }
+            }
+        }
+        return None;
+    }
+    let found = otherwise_link::apps::detect_install(&s, &locations(layout))?;
     let path = found.path?;
-    let version = match layout.os {
-        Os::Macos => found.version,
-        Os::Windows | Os::Linux => read_marker(&path).filter(|m| m.id == e.id).map(|m| crate::version::display(&m.version)),
-    };
+    let version = read_marker(&path).filter(|m| m.id == e.id).map(|m| crate::version::display(&m.version));
     Some(Installed { path, version, bundle_id: found.bundle_id })
 }
 

@@ -13,6 +13,8 @@ core.install.no_payload = La descarga no contiene la app donde se esperaba.
 core.install.wrong_bundle = La descarga contiene otra app ({found} en lugar de {expected}); no se instaló nada.
 core.install.not_writable = No hay permiso para instalar en {path}.
 core.install.not_ours = {path} no es un lugar donde Otherwise Hub instale esta app; no se tocó.
+core.install.occupied = {path} pertenece a otra app ({other}). macOS trata como iguales los nombres que solo cambian en mayúsculas, así que instalar aquí la sobrescribiría. No se instaló nada y esa app no se tocó: actualízala o muévela primero y vuelve a intentarlo.
+core.install.occupied_unknown = Ya hay algo que no es esta app en {path} (macOS trata como iguales los nombres que solo cambian en mayúsculas). No se instaló nada y no se tocó: muévelo o renómbralo y vuelve a intentarlo.
 core.install.trash = No se pudo mover {path} a la papelera: {detail}
 # red
 core.net.rate_limited = GitHub está limitando las solicitudes ahora; inténtalo de nuevo en unos minutos.

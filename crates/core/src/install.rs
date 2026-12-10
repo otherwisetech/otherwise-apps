@@ -29,6 +29,9 @@ pub enum InstallError {
     NotWritable(PathBuf),
     /// Not one of the places this app is installed to; refusing to touch it.
     NotOurs(PathBuf),
+    /// Another app's bundle (or anything that isn't this app) is where the install would go: on a
+    /// case-insensitive volume `Expense.app` is the same folder as `expense.app`. Left alone.
+    Occupied { path: PathBuf, bundle_id: String },
     Trash { what: PathBuf, err: io::Error },
 }
 
@@ -41,6 +44,8 @@ impl std::fmt::Display for InstallError {
             InstallError::WrongBundle { expected, found } => i18n::t!("core.install.wrong_bundle", expected = expected, found = found),
             InstallError::NotWritable(p) => i18n::t!("core.install.not_writable", path = p.display()),
             InstallError::NotOurs(p) => i18n::t!("core.install.not_ours", path = p.display()),
+            InstallError::Occupied { path, bundle_id } if bundle_id.is_empty() => i18n::t!("core.install.occupied_unknown", path = path.display()),
+            InstallError::Occupied { path, bundle_id } => i18n::t!("core.install.occupied", path = path.display(), other = bundle_id),
             InstallError::Trash { what, err } => i18n::t!("core.install.trash", path = what.display(), detail = err),
         };
         f.write_str(&s)
@@ -79,9 +84,13 @@ pub fn install(req: &Request, trash: Trash) -> Result<Outcome, InstallError> {
     let e = req.entry;
     let dest = req.layout.install_target(e, req.existing);
     if let Some(existing) = req.existing
-        && !req.layout.candidates(e).iter().any(|c| c == existing)
+        && !(req.layout.is_candidate(e, existing) && crate::bundle::owns(req.layout.os, e, existing))
     {
         return Err(InstallError::NotOurs(existing.to_path_buf()));
+    }
+    // never replace, merge into or trash a bundle that isn't this app's
+    if let Some(o) = crate::bundle::occupant(e, req.layout, req.existing) {
+        return Err(InstallError::Occupied { path: o.path, bundle_id: o.bundle_id });
     }
     let parent = dest.parent().ok_or_else(|| InstallError::NotWritable(dest.clone()))?.to_path_buf();
     fs::create_dir_all(&parent).map_err(|_| InstallError::NotWritable(parent.clone()))?;
@@ -104,7 +113,7 @@ pub fn install(req: &Request, trash: Trash) -> Result<Outcome, InstallError> {
         let leftover = if req.overlay && dest.exists() { overlay(&payload, &dest, &e.install_name)? } else { swap(&payload, &dest, &staging, trash)? };
         // installed under a former name: the new copy now has the current name, the old one goes
         // to the Trash (kept in place if the Trash refuses it)
-        let renamed = req.existing.filter(|old| *old != dest && old.exists());
+        let renamed = req.existing.filter(|old| old.exists() && !crate::bundle::same_file(old, &dest) && crate::bundle::owns(req.layout.os, e, old));
         let leftover = match renamed {
             Some(old) if leftover.is_none() => trash(old).err().map(|_| old.to_path_buf()),
             _ => leftover,
@@ -240,7 +249,7 @@ pub struct Removed {
 
 /// Moves the app (and its menu entry) to the Trash. Only paths this app installs to are accepted.
 pub fn uninstall(e: &AppEntry, layout: &Layout, installed: &Path, trash: Trash) -> Result<Removed, InstallError> {
-    if !layout.candidates(e).iter().any(|c| c == installed) {
+    if !(layout.is_candidate(e, installed) && crate::bundle::owns(layout.os, e, installed)) {
         return Err(InstallError::NotOurs(installed.to_path_buf()));
     }
     trash(installed).map_err(|err| InstallError::Trash { what: installed.to_path_buf(), err })?;

@@ -4,6 +4,7 @@
 //! the optional Vcity source (`vcity`).
 pub mod archive;
 pub mod background;
+pub mod bundle;
 pub mod calendar;
 pub mod catalog;
 pub mod detect;
